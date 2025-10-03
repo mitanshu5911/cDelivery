@@ -1,18 +1,19 @@
 import React, { useContext, useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { AuthContext } from "../context/AuthContext";
+import {  useAuth } from "../context/AuthContext";
 import { X } from "lucide-react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 
 const Login = ({ onClose, onLogin, onSwitchToSignup }) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-
+  const navigate = useNavigate();
   const [alert, setAlert] = useState(null); // global alert
   const [progress, setProgress] = useState(100);
-
-  const { login } = useContext(AuthContext);
+  const [profilePresent,setProfilePresent] = useState();
+  const { login,profile } = useAuth();
 
   // Auto dismiss alert with progress bar
   useEffect(() => {
@@ -41,6 +42,24 @@ const Login = ({ onClose, onLogin, onSwitchToSignup }) => {
     }
   }, [alert, onClose]);
 
+  const fetchProfileData = async (userEmail) => {
+      try {
+        const response = await axios.get(
+          "http://localhost:5000/api/getProfileData",
+          { params: { email: userEmail } }
+        );
+        
+        if(response.data){
+          profile(response.data);
+        }        
+        setProfilePresent(true);
+        console.log(response.data);
+        return response.data;
+      } catch (error) {
+        console.log("Problem in fetching your data :" + error);
+        setProfilePresent(false);
+      }
+    };
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
@@ -52,7 +71,14 @@ const Login = ({ onClose, onLogin, onSwitchToSignup }) => {
 
       if (token && user) {
         login(user, token);
+        const profileData = await fetchProfileData(user.email); // Pass email and AWAIT the result
         setAlert({ type: "success", msg: "✅ Login successful!" });
+        onLogin();
+      
+      if (!profileData) {
+        navigate("/profile");
+      }
+
       } else {
         setAlert({ type: "error", msg: "⚠️ Login failed. Please try again." });
       }

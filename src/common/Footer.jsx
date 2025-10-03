@@ -50,7 +50,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative overflow-hidden bg-gradient-to-tr from-orange-600 via-orange-500 to-orange-400 text-white">
+    <footer className="relative overflow-hidden bg-gradient-to-b from-orange-400 via-orange-500 to-orange-600 text-white">
       {/* floating decorative blobs */}
       <motion.div
         className="pointer-events-none absolute -left-24 -top-24 w-72 h-72 rounded-full mix-blend-multiply opacity-30 blur-3xl"

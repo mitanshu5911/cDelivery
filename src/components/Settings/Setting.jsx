@@ -1,12 +1,18 @@
 import { button } from "framer-motion/client";
-import React from "react";
+import React, { useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { NativeBuffer } from "mongoose";
 
 const Setting = () => {
   const { isAuthenticated, logout,user } = useAuth();
-
+  const navigate = useNavigate();
+  useEffect(()=>{
+    if(!isAuthenticated){
+      navigate('/');
+    }
+  },[isAuthenticated])
   const deleteAccount = async (e) =>{
     // console.log(user);
     let uid=user._id;

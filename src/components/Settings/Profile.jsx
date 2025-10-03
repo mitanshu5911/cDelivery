@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import axios from "axios";
+// import { useAuth } from "../../context/AuthContext";
 function Profile() {
-  const { user } = useAuth();
+  const { user,profile,studentProfile} = useAuth();
   const [formData, setFormData] = useState({
     userId: "",
     role: "",
@@ -19,8 +20,9 @@ function Profile() {
       availableTime: "",
     },
   });
-  const [profilePresent, setProfilePresent] = useState();
+  const [profilePresent, setProfilePresent] = useState(false);
   useEffect(() => {
+
     if (user._id && user.email && user.name) {
       setFormData((prev) => ({
         ...prev,
@@ -30,27 +32,16 @@ function Profile() {
       }));
     }
 
-    const fetchProfileData = async () => {
-      try {
-        const response = await axios.get(
-          "http://localhost:5000/api/getProfileData",
-          { params: { email: user.email } }
-        );
-        if (response.data) {
-          setFormData((prev) => ({
-            ...prev,
-            ...response.data,
-          }));
-        }
-        setProfilePresent(true);
-        console.log(response.data);
-      } catch (error) {
-        console.log("Problem in fetching your data :" + error);
-        setProfilePresent(false);
-      }
-    };
-    fetchProfileData();
-  }, [user]);
+    if(studentProfile){
+      setFormData((prev) => ({
+         ...prev,
+         ...studentProfile,
+      }));
+      setProfilePresent(true);
+  } else {
+      setProfilePresent(false);
+  }
+  }, [user,studentProfile]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -143,6 +134,7 @@ function Profile() {
         formData
       );
       console.log("Profile created successfully:", response.data);
+      profile(response.data);
       alert("Post successfully");
     } catch (error) {
       console.error(
@@ -160,9 +152,10 @@ function Profile() {
         "http://localhost:5000/api/updateProfile",
         formData
       );
-
+      
       if (response.status === 200) {
         alert("Profile updated successfully!");
+        profile(formData);
       } else {
         alert("Failed to update profile. Please try again.");
       }

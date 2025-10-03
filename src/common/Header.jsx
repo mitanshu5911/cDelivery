@@ -1,14 +1,13 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { NavLink } from "react-router-dom";
 // import { FileX, User } from "lucide-react";
 import { User, Menu, X } from "lucide-react";
-import Login from "../../components/Login";
-import Signup from "../../components/Signup";
-import { useAuth } from "../../context/AuthContext";
-import axios from "axios";
+import Login from "../components/Login";
+import Signup from "../components/Signup";
+import { useAuth } from "../context/AuthContext";
 const Header = () => {
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated, user, logout, token } = useAuth();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   const [showModal, setShowModal] = useState(false);
@@ -30,13 +29,18 @@ const Header = () => {
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768); // Tailwind md breakpoint = 768px
 
   useEffect(() => {
+
+    
     const handleResize = () => {
       setIsMobile(window.innerWidth < 768);
     };
 
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
-  }, []);
+
+    
+
+  }, [user]);
 
   return (
     
@@ -270,7 +274,7 @@ const Header = () => {
         <motion.div
           initial={{ x: 0, opacity: 1 }}
           animate={
-            isLoggedIn ? { x: "50vw", opacity: 0 } : { x: 0, opacity: 1 }
+            isAuthenticated ? { x: "50vw", opacity: 0 } : { x: 0, opacity: 1 }
           }
           transition={{ duration: 1, ease: "easeInOut" }}
           className="ml-auto"

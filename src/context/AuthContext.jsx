@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useMemo } from "react";
+import axios from "axios";
+import React, { createContext, useContext, useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 // Create the Auth context
@@ -35,21 +36,48 @@ export const AuthProvider = ({ children }) => {
     }
   });
 
+  const [studentProfile, setStudentProfile] = useState(() => {
+    try {
+      const s = localStorage.getItem("studentProfile");
+      return s ? JSON.parse(s) : null;
+    } catch (e) {
+      console.error("Error parsing studentProfile:", e);
+      return null;
+    }
+  });
+
+  // useEffect(() => {
+  //   if (token) {
+  //     axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+  //   } else {
+  //     delete axios.defaults.headers.common["Authorization"];
+  //   }
+  // }, [token]);
   // Login function
   const login = (userData, tokenData) => {
     setUser(userData);
     setToken(tokenData);
     localStorage.setItem("user", JSON.stringify(userData));
     localStorage.setItem("token", tokenData);
+     axios.defaults.headers.common["Authorization"] = `Bearer ${tokenData}`;
   };
-
+  
+  
+  const profile = (data) =>{
+    setStudentProfile(data??null);
+    if(data) localStorage.setItem("studentProfile", JSON.stringify(data));
+    else localStorage.removeItem("studentProfile");
+  }
   // Logout function
   const logout = () => {
     setUser(null);
     setToken(null);
+    setStudentProfile(null);
     console.log("Logging out user:", user, new Date().toISOString());
     localStorage.removeItem("user");
     localStorage.removeItem("token");
+    localStorage.removeItem("studentProfile");
+     delete axios.defaults.headers.common["Authorization"];
     navigate("/");
   };
 
@@ -60,9 +88,11 @@ export const AuthProvider = ({ children }) => {
       token,
       login,
       logout,
+      studentProfile,
+      profile,
       isAuthenticated: !!token,
     }),
-    [user, token]
+    [user, token, studentProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

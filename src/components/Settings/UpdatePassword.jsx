@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import axios from "axios";
 import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai";
+import { useNavigate } from "react-router-dom";
 
 function UpdatePassword() {
   const { user, logout } = useAuth();
@@ -20,8 +21,12 @@ function UpdatePassword() {
   const [alert, setAlert] = useState({ msg: "", type: "" });
   const [progress, setProgress] = useState(100);
   const [passwordStrength, setPasswordStrength] = useState("");
+  const navigate=useNavigate();
 
   useEffect(() => {
+    if(!user){
+      navigate('/');
+    }
     if (user?.email) {
       setFormData((prev) => ({ ...prev, email: user.email }));
     }
