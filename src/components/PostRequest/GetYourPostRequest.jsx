@@ -13,7 +13,8 @@ function GetYourPostRequest() {
   const [requests, setRequests] = useState([]);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const [statusFilter, setStatusFilter] = useState("All"); // 🔹 New state for filter
+  const [dayScholarProfile,setDayScholarProfile] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("All");
 
   useEffect(() => {
     if (!studentProfile) {
@@ -60,7 +61,36 @@ function GetYourPostRequest() {
     navigate("/edit-request", { state: { request } });
   };
 
-  // 🔹 Filter requests by status
+  const fetchDayScholarProfile = async (id) => {
+  if (!id) return null;
+  try {
+    const res = await axios.get("http://localhost:5000/api/getProfileData", {
+      params: { userId: id },
+    });
+    return res.data || null;
+  } catch (error) {
+    console.error("Error fetching profile:", error);
+    return null;
+  }
+};
+
+const handleCardClick = async (request) => {
+  // show the modal right away and show spinner (since profile will be null initially)
+  setSelectedRequest(request);
+  setDayScholarProfile(null); // ensures modal shows loading state
+  setModalOpen(true);
+
+  // fetch profile (only if an acceptedBy id exists)
+  if (request?.acceptedBy) {
+    const profileData = await fetchDayScholarProfile(request.acceptedBy);
+    setDayScholarProfile(profileData);
+  } else {
+    // no accepter (order not accepted) -> keep profile null
+    setDayScholarProfile(null);
+  }
+};
+
+
   const filteredRequests =
     statusFilter === "All"
       ? requests
@@ -127,10 +157,7 @@ function GetYourPostRequest() {
                   request={request}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
-                  onClick={() => {
-                    setSelectedRequest(request);
-                    setModalOpen(true);
-                  }}
+                  onClick={() => handleCardClick(request)}
                 />
               </motion.div>
             ))}
@@ -142,6 +169,7 @@ function GetYourPostRequest() {
       <RequestModal
         isOpen={modalOpen}
         request={selectedRequest}
+        profile={dayScholarProfile}
         onClose={() => setModalOpen(false)}
       />
     </div>

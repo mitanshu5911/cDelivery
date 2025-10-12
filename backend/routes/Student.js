@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const StudentProfile = require('../models/StudentProfile');
+const { connected } = require('process');
 
 router.post("/createprofile", async (req, res) => {
   try {
@@ -40,20 +41,20 @@ router.post("/createprofile", async (req, res) => {
 router.get("/getProfileData", async (req,res) =>{
   try {
     console.log("getProfileData API called");
-    const { email } = req.query;
+    const { userId } = req.query;
 
-    if (!email) {
-      return res.status(400).json({ msg: "Email is required" });
+    if (!userId) {
+      return res.status(400).json({ msg: "userId is required" });
     }
 
-    const profileData = await StudentProfile.findOne({ email });
+    const profileData = await StudentProfile.findOne({ userId });
 
     if (!profileData) {
       return res.status(404).json({ msg: "Profile not found" });
     }
 
     res.status(200).json(profileData);
-
+    console.log(profileData);
   } catch (error) {
     console.error("Error fetching profile:", error);
     res.status(500).json({ msg: "Server error" });
@@ -93,4 +94,6 @@ router.put("/updateProfile", async (req,res) =>{
   }
 
 });
+
+
 module.exports = router;

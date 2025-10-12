@@ -42,11 +42,11 @@ const Login = ({ onClose, onLogin, onSwitchToSignup }) => {
     }
   }, [alert, onClose]);
 
-  const fetchProfileData = async (userEmail) => {
+  const fetchProfileData = async (uId) => {
       try {
         const response = await axios.get(
           "http://localhost:5000/api/getProfileData",
-          { params: { email: userEmail } }
+          { params: { userId: uId } }
         );
         
         if(response.data){
@@ -71,7 +71,7 @@ const Login = ({ onClose, onLogin, onSwitchToSignup }) => {
 
       if (token && user) {
         login(user, token);
-        const profileData = await fetchProfileData(user.email); // Pass email and AWAIT the result
+        const profileData = await fetchProfileData(user._id); // Pass email and AWAIT the result
         setAlert({ type: "success", msg: "✅ Login successful!" });
         onLogin();
       

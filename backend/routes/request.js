@@ -1,7 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const Request = require('../models/Request');
+const StudentProfile = require('../models/StudentProfile');
+const Chat = require('../models/Chat'); // ✅ Import Chat model
 
+// Create new request
 router.post("/requests", async (req, res) => {
   console.log("requesting.........");
   try {
@@ -16,12 +19,10 @@ router.post("/requests", async (req, res) => {
       acceptedBy
     } = req.body;
 
-    // Basic validation
     if (!userId || !items || items.length === 0 || !deliveryLocation) {
       return res.status(400).json({ message: "Missing required fields" });
     }
 
-    // Create new request
     const newRequest = new Request({
       userId,
       items,
@@ -45,7 +46,8 @@ router.post("/requests", async (req, res) => {
     res.status(500).json({ success: false, message: "Server Error" });
   }
 });
-//For personal 
+
+// Fetch requests for a specific user
 router.get("/fetchRequest", async (req, res) => {
   try {
     const userId = req.query.user;
@@ -59,10 +61,19 @@ router.get("/fetchRequest", async (req, res) => {
     res.status(500).json({ msg: "Server error" });
   }
 });
-//Fetch all the requests
+
+// Fetch all requests (with profile info)
 router.get("/fetchAllRequests", async (req, res) => {
   try {
-    const data = await Request.find().sort({ createdAt: -1 });
+    const requests = await Request.find().sort({ createdAt: -1 });
+
+    const data = await Promise.all(
+      requests.map(async (req) => {
+        const profile = await StudentProfile.findOne({ userId: req.userId });
+        return { ...req.toObject(), profile };
+      })
+    );
+
     res.status(200).json({ success: true, data });
   } catch (error) {
     console.error("Error fetching all requests:", error);
@@ -70,18 +81,50 @@ router.get("/fetchAllRequests", async (req, res) => {
   }
 });
 
-router.put("/updateStatus",async(req,res)=>{
-  console.log("update it");
+// ✅ Update status (and create Chat if accepted)
+router.patch("/updateStatus", async (req, res) => {
+  console.log("Updating status...");
   try {
-    const {status,requestId} = req.body;
-    const data = await Request.findById(requestId);
+    const { status, Id, userId } = req.body;
+    if (!Id) return res.status(400).json({ success: false, message: "Request ID missing" });
+
+    const data = await Request.findById(Id);
+    if (!data) return res.status(404).json({ success: false, message: "Request not found" });
+
     data.status = status;
+
+    if (status !== "Pending") {
+      data.acceptedBy = userId;
+    } else {
+      data.acceptedBy = null;
+    }
+
     await data.save();
+
+    // ✅ When accepted, create chat between request owner and accepter
+    if (status === "Accepted") {
+      const existingChat = await Chat.findOne({ requestId: data._id });
+
+      if (!existingChat) {
+        const newChat = new Chat({
+          requestId: data._id,
+          participants: [data.userId, data.acceptedBy],
+          messages: [],
+        });
+
+        await newChat.save();
+        console.log("💬 Chat created for request:", data._id);
+      }
+    }
+
+    res.status(200).json({ success: true, data });
   } catch (error) {
-        res.status(500).json({ success: false, message: "Server Error" });
+    console.error("Error updating status:", error);
+    res.status(500).json({ success: false, message: "Server Error" });
   }
 });
 
+// Delete a request
 router.delete("/deleteRequest", async (req, res) => {
   try {
     const { id } = req.body;
@@ -107,26 +150,23 @@ router.delete("/deleteRequest", async (req, res) => {
   }
 });
 
-router.put("/editrequest", async (req,res) =>{
+// Edit a request
+router.put("/editrequest", async (req, res) => {
   try {
-     const { updatedData, id } = req.body;
+    const { updatedData, id } = req.body;
 
-     if (!id || !updatedData) {
-      return res
-        .status(400)
-        .json({ success: false, message: "ID and updated data are required" });
+    if (!id || !updatedData) {
+      return res.status(400).json({ success: false, message: "ID and updated data are required" });
     }
 
     const updatedRequest = await Request.findByIdAndUpdate(
       id,
       { $set: updatedData },
-      { new: true } // return updated document
+      { new: true }
     );
 
-     if (!updatedRequest) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Request not found" });
+    if (!updatedRequest) {
+      return res.status(404).json({ success: false, message: "Request not found" });
     }
 
     res.json({
